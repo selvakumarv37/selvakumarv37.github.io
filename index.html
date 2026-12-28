@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Savings</title>
+<meta name="claude:search" content="A daily savings tracker: set a goal and daily target, log deposits, and see progress, streak and recent entries. A coin jar fills as you save. Also a piggy bank or savings goal app.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4f1;--card:#fff;--ink:#14332b;--mute:#557269;--line:#c9dbd4;--green:#0f7a5a;--on:#fff;--coin:#f2b01e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e201b;--card:#17302a;--ink:#e6f3ee;--mute:#9bb8ae;--line:#2d4b42;--green:#4fcf9f;--on:#08211a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e201b;--card:#17302a;--ink:#e6f3ee;--mute:#9bb8ae;--line:#2d4b42;--green:#4fcf9f;--on:#08211a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:20px}
+h1{font-size:1.3rem;margin:0}h2{font-size:1.05rem;margin:28px 0 4px}
+#jar{position:relative;width:200px;height:230px;margin:30px auto 16px;border:4px solid var(--ink);border-radius:24px 24px 56px 56px;overflow:hidden;background:var(--card)}
+#jar:before{content:"";position:absolute;top:0;left:45px;right:45px;height:10px;background:var(--ink);z-index:1}
+#fill{position:absolute;bottom:0;left:0;right:0;height:0;background:var(--coin);transition:height .5s}
+#pct{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6rem;font-weight:800;text-shadow:0 0 8px var(--card),0 0 8px var(--card)}
+p{margin:4px 0;text-align:center;color:var(--mute)}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{font:inherit;font-weight:600;padding:11px 16px;border:0;border-radius:10px;background:var(--green);color:var(--on);cursor:pointer}
+label{flex:1;font-size:.85rem;color:var(--mute)}
+ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+li button{background:none;color:var(--mute);padding:4px 0 4px 12px}
+select{flex:1;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#set{flex-wrap:wrap}#set label{min-width:40%}
+#week{display:flex;gap:6px;align-items:flex-end;height:110px}#week div{flex:1;text-align:center;font-size:.75rem;color:var(--mute)}#week i{display:block;background:var(--green);border-radius:4px 4px 0 0;min-height:2px}
+main{padding-bottom:96px}
+#t0{background:var(--card);border-radius:24px;padding:16px;margin-top:14px}
+#t0 #jar{margin-top:20px}#total{font-weight:800;font-size:1.25rem;color:var(--ink)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;padding:10px 0;background:none;color:var(--mute)}nav button[aria-current]{background:var(--green);color:var(--on)}
+.box{background:var(--green);color:var(--on);border-radius:20px;padding:20px;margin:16px 0;text-align:center}.box strong{display:block;font-size:2.2rem}
+#ci,#loan{flex-wrap:wrap}#ci label,#loan label{min-width:40%}
+nav button{min-width:0;padding-inline:0;font-size:.85rem}
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f7a5a"></head><body><main>
+<h1>Daily Savings</h1>
+<section id="t0">
+<form><select id="pick" aria-label="Goal"></select><button type="button" id="new">New goal</button></form>
+<div id="jar"><div id="fill"></div><div id="pct"></div></div>
+<p id="total"></p><p id="today"></p><p id="streak"></p>
+<form id="add"><input id="amt" type="number" min="1" step="any" required placeholder="Amount saved (₹)" aria-label="Amount saved"><button>Add savings</button></form>
+</section>
+<section id="t1" hidden><h2>Last 7 days</h2><div id="week"></div>
+<h2>52-week challenge</h2><p id="chal"></p><form><button type="button" id="wk"></button></form>
+</section>
+<section id="t2" hidden><h2>Compound savings</h2><form id="ci"><label>Per day (₹)<input id="cd" type="number" min="1" value="100"></label><label>Yearly return %<input id="cr" type="number" min="0" max="30" step="0.1" value="7"></label><label>Years<input id="cy" type="number" min="1" max="50" value="10"></label></form><div class="box"><strong id="fv"></strong><span id="inv"></span></div><p>An estimate, compounded monthly. Returns are not guaranteed.</p></section>
+<section id="t3" hidden><h2>Daily reminder</h2><form><input id="time" type="time" value="20:00" aria-label="Reminder time"><button type="button" id="rem">Add to Calendar</button></form><p>Opens Google Calendar. Tap Save there to get a reminder every day.</p><h2>Your goal</h2>
+<form id="set"><label>Name<input id="name" maxlength="30"></label><label>Goal (₹)<input id="goal" type="number" min="1" required></label><label>Daily target (₹)<input id="daily" type="number" min="1" required></label></form>
+<h2>Recent entries</h2><ul id="list"></ul></section>
+<section id="t4" hidden><h2>Loan tracker</h2><form id="loan"><label>Loan amount to repay (₹)<input id="la" type="number" min="0"></label><label>Paid so far (₹)<input id="lp" type="number" min="0"></label><label>EMI per month (₹)<input id="le" type="number" min="0"></label></form><div class="box"><strong id="lr"></strong><span id="ln"></span></div><p>Enter the total you must repay, including interest, for a correct EMI count.</p></section>
+<nav><button data-t="0" aria-current="page">Save</button><button data-t="1">Progress</button><button data-t="2">Grow</button><button data-t="4">Loan</button><button data-t="3">Settings</button></nav>
+</main>
+<script>
+const fresh=name=>({name,goal:10000,daily:100,weeks:0,log:[]});
+let data={cur:0,goals:[fresh('My goal')]};
+try{const o=JSON.parse(localStorage.getItem('savings'));if(o)data=o.goals?o:{cur:0,goals:[{...fresh('My goal'),...o}]}}catch(e){}
+let s=data.goals[data.cur];
+const $=id=>document.getElementById(id);
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const money=n=>'₹'+n.toLocaleString('en-IN');
+function draw(){
+  const total=s.log.reduce((a,e)=>a+e.a,0);
+  const days=new Set(s.log.map(e=>e.d));
+  const now=key(new Date());
+  const today=s.log.filter(e=>e.d===now).reduce((a,e)=>a+e.a,0);
+  let d=new Date(),n=0;
+  if(!days.has(now))d.setDate(d.getDate()-1);
+  while(days.has(key(d))){n++;d.setDate(d.getDate()-1)}
+  const p=Math.min(100,Math.floor(total/s.goal*100));
+  $('fill').style.height=p+'%';$('pct').textContent=p+'%';
+  $('total').textContent=money(total)+' saved of '+money(s.goal);
+  $('today').textContent=today>=s.daily?'Today’s target is done':money(s.daily-today)+' left to save today';
+  $('streak').textContent='Streak: '+n+(n===1?' day':' days');
+  $('pick').replaceChildren(...data.goals.map((g,i)=>new Option(g.name,i,false,i===data.cur)));
+  $('name').value=s.name;
+  const sums=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-6+i);return[x,s.log.filter(e=>e.d===key(x)).reduce((a,e)=>a+e.a,0)]});
+  const max=Math.max(1,...sums.map(v=>v[1]));
+  $('week').innerHTML=sums.map(([x,v])=>'<div title="'+money(v)+'"><i style="height:'+v/max*85+'px"></i>'+x.toLocaleDateString('en',{weekday:'short'})+'</div>').join('');
+  const w=s.weeks+1;
+  $('chal').textContent=w>52?'Challenge complete':'Week '+w+': save '+money(w*10);
+  $('wk').textContent=w>52?'Done':'I saved this week’s amount';$('wk').disabled=w>52;
+  $('goal').value=s.goal;$('daily').value=s.daily;
+  $('list').innerHTML='';
+  s.log.map((e,i)=>[e,i]).reverse().slice(0,10).forEach(([e,i])=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span></span><button>Remove</button>';
+    li.firstChild.textContent=money(e.a)+' on '+e.d.split('-').reverse().join('/');
+    li.lastChild.onclick=()=>{if(e.w)s.weeks--;s.log.splice(i,1);save()};
+    $('list').append(li);
+  });
+  if(!s.log.length)$('list').innerHTML='<li>Add your first saving above.</li>';
+}
+function save(){try{localStorage.setItem('savings',JSON.stringify(data))}catch(e){}draw()}
+$('add').onsubmit=e=>{e.preventDefault();const a=Number($('amt').value);if(a>0){s.log.push({a,d:key(new Date())});$('amt').value='';save()}};
+$('set').onsubmit=e=>e.preventDefault();
+$('set').onchange=()=>{s.goal=Number($('goal').value)||s.goal;s.daily=Number($('daily').value)||s.daily;s.name=$('name').value.trim()||s.name;save()};
+$('pick').onchange=()=>{data.cur=Number($('pick').value);s=data.goals[data.cur];save()};
+$('new').onclick=()=>{data.cur=data.goals.push(fresh('Goal '+(data.goals.length+1)))-1;s=data.goals[data.cur];save()};
+$('wk').onclick=()=>{s.log.push({a:++s.weeks*10,d:key(new Date()),w:1});save()};
+function grow(){
+  const m=(+$('cd').value||0)*365/12,i=(+$('cr').value||0)/1200,k=Math.min(50,+$('cy').value||0)*12;
+  const f=i?m*((1+i)**k-1)/i:m*k;
+  $('fv').textContent=money(Math.round(f));
+  $('inv').textContent='You put in '+money(Math.round(m*k))+', growth '+money(Math.round(f-m*k));
+}
+$('ci').oninput=grow;$('ci').onsubmit=e=>e.preventDefault();grow();
+$('rem').onclick=()=>{
+  const d=new Date(),[h,mi]=($('time').value||'20:00').split(':');d.setHours(h,mi,0,0);
+  const f=x=>x.toISOString().replace(/[-:]|\.\d{3}/g,'');
+  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text=Add+today%27s+savings&dates='+f(d)+'/'+f(new Date(+d+9e5))+'&recur=RRULE:FREQ%3DDAILY&ctz='+Intl.DateTimeFormat().resolvedOptions().timeZone,'_blank');
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
+  for(let i=0;i<5;i++)$('t'+i).hidden=i!=b.dataset.t;scrollTo(0,0);
+});
+const L=data.loan||(data.loan={a:'',p:'',e:''});
+function loan(){
+  const a=+L.a||0,paid=+L.p||0,e=+L.e||0,left=Math.max(0,a-paid),n=e?Math.ceil(left/e):0;
+  $('lr').textContent=money(left)+' left';
+  $('ln').textContent=!a?'Enter your loan details':!left?'Loan fully paid':money(paid)+' paid. '+(e?n+(n===1?' EMI (month) remaining':' EMIs (months) remaining'):'Add your EMI to see months left');
+}
+for(const[id,k]of[['la','a'],['lp','p'],['le','e']]){$(id).value=L[k];$(id).oninput=()=>{L[k]=$(id).value;try{localStorage.setItem('savings',JSON.stringify(data))}catch(x){}loan()}}
+$('loan').onsubmit=x=>x.preventDefault();loan();
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
