@@ -1,0 +1,9 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.selvakumarv37.dailysavings.twa",
+        "sha256_cert_fingerprints": ["74:A3:AB:4F:F3:49:AD:11:01:FA:98:47:5A:5D:65:17:F7:85:81:E6:A4:D2:78:34:BA:F9:B0:15:58:E8:C5:62"]
+      }
+    }]
+    
